@@ -20,9 +20,34 @@
   </div>
   <div id="scene"></div>
   <div id="fallback"></div>
-  <div class="cart" id="cart">Panier : 0 article(s)</div>
+<div class="cart" id="cart">
+  <span id="cart-info">Panier : 0 article(s) — Total : 0 €</span>
+  <button type="button" id="clear-cart" style="margin-left:10px;padding:4px 10px;border:0;border-radius:8px;cursor:pointer;">Vider</button>
+</div> 
+let cartCount = 0;
+let cartTotal = 0;
+const cartInfo = document.getElementById('cart-info');
+const clearCartBtn = document.getElementById('clear-cart');
 
-  <script>
+function updateCartUI() {
+  cartInfo.textContent = `Panier : ${cartCount} article(s) — Total : ${cartTotal} €`;
+}
+
+document.querySelectorAll('.card button').forEach((btn, i) => {
+  btn.addEventListener('click', () => {
+    const price = Number(items[i]?.price) || 0;
+    cartCount += 1;
+    cartTotal += price;
+    updateCartUI();
+  });
+});
+
+clearCartBtn?.addEventListener('click', () => {
+  cartCount = 0;
+  cartTotal = 0;
+  updateCartUI();
+});
+<script>
     const items = [
       { id: 1, name: "Édition Caraïbe", price: 65 },
       { id: 2, name: "Brise de Port", price: 72 },
