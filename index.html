@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Port-au-Prince — Boutique 3D</title>
+  <style>
+    :root {
+      --bg: #0f1318;
+      --panel: rgba(20, 26, 34, 0.86);
+      --text: #f3f6fa;
+      --muted: #a6b3c2;
+      --accent: #e0a84b;
+      --border: rgba(255, 255, 255, 0.14);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #scene { position: fixed; inset: 0; }
+    .hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .card {
+      pointer-events: auto;
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      max-width: 340px;
+    }
+    h1 { margin: 0 0 4px; font-size: 1.15rem; letter-spacing: 0.02em; }
+    p { margin: 0; font-size: 0.88rem; color: var(--muted); line-height: 1.4; }
+    .drawer {
+      pointer-events: auto;
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      width: min(320px, 100%);
+      display: none;
+    }
+    .drawer.open { display: block; }
+    .drawer h2 { margin: 0 0 6px; font-size: 1rem; color: var(--accent); }
+    .drawer .price { font-weight: 700; margin: 8px 0 12px; }
+    .actions { display: flex; gap: 8px; }
+    button {
+      cursor: pointer;
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .btn-primary { background: var(--accent); color: #111; flex: 1; }
+    .btn-ghost { background: rgba(255,255,255,0.1); color: var(--text); }
+    .hint {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="scene"></div>
+
+  <div class="hud">
+    <div class="card">
+      <h1>Port-au-Prince</h1>
+      <p>Boutique 3D — Glisser pour tourner, cliquer sur un présentoir pour inspecter.</p>
+    </div>
+
+    <aside id="drawer" class="drawer" aria-live="polite">
+      <h2 id="item-title">Création</h2>
+      <p id="item-desc">Description de la pièce.</p>
+      <div id="item-price" class="price">0 €</div>
+      <div class="actions">
+        <button id="add-btn" class="btn-primary" type="button">Ajouter au panier</button>
+        <button id="close-btn" class="btn-ghost" type="button">Fermer</button>
+      </div>
+    </aside>
+  </div>
+
+  <div id="hint" class="hint">Panier : <span id="cart-count">0</span> article(s)</div>
+
+  <script type="module">
+    import * as THREE from "https://unpkg.com/three@0.169.0/build/three.module.js";
+    import { OrbitControls } from "https://unpkg.com/three@0.169.0/examples/jsm/controls/OrbitControls.js";
+
+    const container = document.getElementById("scene");
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f1318);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 3.2, 7.5);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.maxPolarAngle = Math.PI / 2 - 0.05;
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.6);
+    keyLight.position.set(5, 8, 5);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(9, 48),
+      new THREE.MeshStandardMaterial({ color: 0x1b222c, roughness: 0.8 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const products = [
+      { name: "Édition Caraïbe", desc: "Flacon signature aux notes ambrées et boisées.", price: "85 €", color: 0xd99b38, x: -2.4, shape: "cylinder" },
+      { name: "Brise de Port", desc: "Composition fraîche d'agrumes et de sel marin.", price: "72 €", color: 0x4ea8de, x: 0, shape: "box" },
+      { name: "Réserve Royale", desc: "Série limitée en présentation sculptée.", price: "110 €", color: 0xc85a53, x: 2.4, shape: "octa" }
+    ];
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const interactables = [];
+
+    for (const p of products) {
+      const plinth = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 0.8, 1.4),
+        new THREE.MeshStandardMaterial({ color: 0x2c3542, roughness: 0.5 })
+      );
+      plinth.position.set(p.x, 0.4, 0);
+      plinth.castShadow = true;
+      plinth.receiveShadow = true;
+      scene.add(plinth);
+
+      let geo;
+      if (p.shape === "cylinder") geo = new THREE.CylinderGeometry(0.42, 0.42, 1.15, 24);
+      else if (p.shape === "octa") geo = new THREE.OctahedronGeometry(0.62, 0);
+      else geo = new THREE.BoxGeometry(0.85, 1.1, 0.65);
+
+      const mesh = new THREE.Mesh(
+        geo,
+        new THREE.MeshStandardMaterial({ color: p.color, metalness: 0.25, roughness: 0.25 })
+      );
+      mesh.position.set(p.x, 1.45, 0);
+      mesh.castShadow = true;
+      mesh.userData = p;
+      scene.add(mesh);
+      interactables.push(mesh);
+    }
+
+    const drawer = document.getElementById("drawer");
+    const itemTitle = document.getElementById("item-title");
+    const itemDesc = document.getElementById("item-desc");
+    const itemPrice = document.getElementById("item-price");
+    const cartCountEl =
+
