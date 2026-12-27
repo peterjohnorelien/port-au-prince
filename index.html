@@ -454,16 +454,33 @@
     return { lines, total };
   }
 
-  const domLines = [...document.querySelectorAll('#cart-items .cart-row')].map((row) => {
-    const name = row.querySelector('div > div:first-child')?.textContent?.trim() || 'Article';
-    const qty = row.querySelector('.qty-controls span')?.textContent?.trim() || '1';
-    return `${name} x${qty}`;
+    const domLines = [...document.querySelectorAll('#cart-items .cart-row')].map((row) => {
+    const rawText = (row.textContent || '').replace(/\s+/g, ' ').trim();
+    const name =
+      row.querySelector('div > div:first-child')?.textContent?.trim() ||
+      rawText.split(/\d+\s*€/)[0]?.trim() ||
+      'Article';
+    const qtyMatch = rawText.match(/(?:x|×)\s*(\d+)|\b(\d+)\s*(?=[+-]|\s*$)/i);
+    const qty =
+      row.querySelector('.qty-controls span, [data-qty], .qty')?.textContent?.trim() ||
+      qtyMatch?.[1] ||
+      qtyMatch?.[2] ||
+      '1';
+    const priceMatch = rawText.match(/(\d+(?:[.,]\d+)?)\s*€/);
+    const linePrice = priceMatch ? ` — ${priceMatch[1]} €` : '';
+    return `${name} x${qty}${linePrice}`;
   });
-  const totalText = document.getElementById('cart-total')?.textContent?.replace(/[^\d.,]/g, '').replace(',', '.') || '0';
+
+  const totalText =
+    document
+      .getElementById('cart-total')
+      ?.textContent?.replace(/[^\d.,]/g, '')
+      .replace(',', '.') || '0';
   const total = Number(totalText) || 0;
 
   return { lines: domLines, total };
 }
+
 
 
   function buildOrderText() {
