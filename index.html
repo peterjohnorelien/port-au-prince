@@ -398,6 +398,36 @@
       bottleGroup.rotation.y += (targetRotY - bottleGroup.rotation.y) * 0.08;
       renderer.render(scene, camera);
     }
+    const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let activeKey = 'brise';
+
+function selectFragrance(key) {
+  const item = CATALOG?.[key];
+  if (!item) return;
+  activeKey = key;
+  if (item.color) {
+    liquidMat.color.set(item.color);
+    liquidMat.needsUpdate = true;
+  }
+  const detailEl = document.getElementById('product-detail');
+  if (detailEl) {
+    detailEl.classList.add('open');
+  }
+}
+
+renderer.domElement.addEventListener('pointerdown', (event) => {
+  if (dragging) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(bottleGroup.children, true);
+  if (hits.length) {
+    selectFragrance(activeKey);
+  }
+});
+
     animate();
     renderCart();
   </script>
