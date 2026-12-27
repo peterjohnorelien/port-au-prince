@@ -416,17 +416,32 @@ function selectFragrance(key) {
   }
 }
 
+let downX = 0;
+let downY = 0;
+const keys = Object.keys(CATALOG);
+
 renderer.domElement.addEventListener('pointerdown', (event) => {
-  if (dragging) return;
+  downX = event.clientX;
+  downY = event.clientY;
+});
+
+renderer.domElement.addEventListener('pointerup', (event) => {
+  const moved = Math.hypot(event.clientX - downX, event.clientY - downY);
+  if (moved > 10) return;
+
   const rect = renderer.domElement.getBoundingClientRect();
   pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
+
   const hits = raycaster.intersectObjects(bottleGroup.children, true);
-  if (hits.length) {
-    selectFragrance(activeKey);
-  }
+  if (!hits.length || !keys.length) return;
+
+  const nextKey = keys[(keys.indexOf(activeKey) + 1) % keys.length];
+  selectFragrance(nextKey);
+  if (typeof selectProduct === 'function') selectProduct(nextKey);
 });
+
 
     animate();
     renderCart();
