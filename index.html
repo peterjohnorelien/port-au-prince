@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Port-au-Prince — Boutique 3D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0c0b0e;
+      color: #f5f3ef;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Écran vitrine */
+    #vitrine-screen {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      background: url("vitrine.jpg") center / cover no-repeat;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #vitrine-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .vitrine-overlay {
+      padding: 32px 24px 48px;
+      background: linear-gradient(to top, rgba(10,10,14,0.92), rgba(10,10,14,0.28), transparent);
+    }
+    .vitrine-overlay h1 { font-size: 2.1rem; letter-spacing: 0.04em; margin-bottom: 8px; }
+    .vitrine-overlay p { color: #e2dfd9; margin-bottom: 20px; max-width: 480px; }
+
+    .btn {
+      border: 0; border-radius: 999px; padding: 12px 22px; font-weight: 600;
+      cursor: pointer; background: #e8cfa0; color: #12100d;
+    }
+    .btn-ghost {
+      border: 1px solid rgba(255,255,255,0.22); border-radius: 999px;
+      padding: 8px 14px; font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; background: rgba(255,255,255,0.06); color: #f5f3ef;
+    }
+
+    /* Barre supérieure */
+    header {
+      position: sticky; top: 0; z-index: 15;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; background: rgba(12,11,14,0.85); backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(232,207,160,0.18);
+    }
+
+    /* Scène 3D */
+    main { max-width: 980px; margin: 0 auto; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+    #scene-wrap {
+      position: relative;
+      width: 100%;
+      height: min(56vh, 460px);
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(232,207,160,0.28);
+      background: radial-gradient(circle at 50% 25%, #2b241c, #0e0d10 75%);
+      touch-action: none;
+    }
+    .scene-hint {
+      position: absolute; left: 14px; bottom: 14px; z-index: 5;
+      font-size: 0.8rem; color: #e8dfd0;
+      background: rgba(12,11,14,0.72); padding: 6px 12px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    /* Fiche parfum sélectionnée */
+    .product-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 18px; border-radius: 16px;
+      background: #17151a; border: 1px solid rgba(255,255,255,0.1);
+    }
+    .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+    .swatch {
+      padding: 8px 14px; border-radius: 999px; font-size: 0.85rem; cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.16); background: #211e26; color: #f5f3ef;
+    }
+    .swatch.active { border-color: #e8cfa0; background: rgba(232,207,160,0.18); color: #f7e6c4; }
+
+    /* Tiroir panier */
+    #cart-drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: min(360px, 92vw);
+      background: #17151a; border-left: 1px solid rgba(232,207,160,0.22);
+      padding: 20px; z-index: 40; transform: translateX(100%); transition: transform 0.25s ease;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    #cart-drawer.open { transform: translateX(0); }
+    .cart-items { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .cart-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <section id="vitrine-screen" aria-label="Vitrine Port-au-Prince">
+    <div class="vitrine-overlay">
+      <h1>Port-au-Prince</h1>
+      <p>Brise de Port &amp; collections signature — entre dans la boutique 3D.</p>
+      <button class="btn" id="enter-btn" type="button">Entrer dans la boutique</button>
+    </div>
+  </section>
+
+  <header>
+    <strong>Port-au-Prince</strong>
+    <div style="display:flex; gap:8px;">
+      <button class="btn-ghost" id="back-vitrine-btn" type="button">Vitrine</button>
+      <button class="btn" id="open-cart-btn" type="button" style="padding:8px 14px; font-size:0.85rem;">
+        Panier (<span id="cart-count">0</span>)
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div id="scene-wrap">
+      <div class="scene-hint">Glisse pour tourner autour du flacon</div>
+    </div>
+
+    <section class="product-bar">
+      <div>
+        <div id="product-name" style="font-size:1.15rem; font-weight:700;">Brise de Port</div>
+        <div id="product-notes" style="font-size:0.9rem; color:#c8c2b8; margin-top:2px;">Agrumes marins, sel, cèdre — 95 €</div>
+        <div class="swatches" style="margin-top:10px;">
+          <button class="swatch active" data-id="brise" type="button">Brise de Port</button>
+          <button class="swatch" data-id="ambre" type="button">Ambre des Cayes</button>
+          <button class="swatch" data-id="vetiver" type="button">Vétiver Royal</button>
+        </div>
+      </div>
+      <button class="btn" id="add-product-btn" type="button">Ajouter au panier</button>
+    </section>
+  </main>
+
+  <aside id="cart-drawer" aria-label="Panier">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3>Panier</h3>
+      <button class="btn-ghost" id="close-cart-btn" type="button">Fermer</button>
+    </div>
+    <div class="cart-items" id="cart-items"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>Total : <span id="cart-total">0</span> €</strong>
+      <button class="btn-ghost" id="clear-cart-btn" type="button">Vider</button>
+    </div>
+  </aside>
+
+  <script type="module">
+    import * as THREE from "https://unpkg.com/three@0.169.0/build/three.module.js";
+
+    const CATALOG = {
+      brise: { name: "Brise de Port", notes: "Agrumes marins, sel, cèdre", price: 95, color: 0x2b6cb0 },
+      ambre: { name: "Ambre des Cayes", notes: "Ambre doré, vanille fumée, résine", price: 110, color: 0xb7791f },
+      vetiver: { name: "Vétiver Royal", notes: "Vétiver haïtien, épices, cuir doux", price: 105, color: 0x2f5d50 }
+    };
+
+    let currentId = "brise";
+    const cart = [];
+
+    // UI Vitrine & Panier
+    const vitrine = document.getElementById("vitrine-screen");
+    const drawer = document.getElementById("cart-drawer");
+    const itemsEl = document.getElementById("cart-items");
+    const countEl = document.getElementById("cart-count");
+    const totalEl = document.getElementById("cart-total");
+
+    document.getElementById("enter-btn").addEventListener("click", () => vitrine.classList.add("hidden"));
+    document.getElementById("back-vitrine-btn").addEventListener("click", () => vitrine.classList.remove("hidden"));
+    document.getElementById("open-cart-btn").addEventListener("click", () => drawer.classList.add("open"));
+    document.getElementById("close-cart-btn").addEventListener("click", () => drawer.classList.remove("open"));
+
+    function renderCart() {
+      itemsEl.innerHTML = cart.length
+        ? cart.map((i) => `<div class="cart-row"><span>${i.name}</span><strong>${i.price} €</strong></div>`).join("")
+        : "<p style='color:#9e988e;'>Votre panier est vide.</p>";
+      countEl.textContent = String(cart.length);
+      totalEl.textContent = String(cart.reduce((s, i) => s + i.price, 0));
+    }
+
+    document.getElementById("add-product-btn").addEventListener("click", () => {
+      const p = CATALOG[currentId];
+      cart.push({ name: p.name, price: p.price });
+      renderCart();
+      drawer.classList.add("open");
+    });
+
+    document.getElementById("clear-cart-btn").addEventListener("click", () => {
+      cart.length = 0;
+      renderCart();
+    });
+
+    // Scène 3D Three.js
+    const wrap = document.getElementById("scene-wrap");
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
+    camera.position.set(0, 1.4, 4.6);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    wrap.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xfff5e4, 1.1));
+    const keyLight = new THREE.DirectionalLight(0xffdfb0, 2.2);
+    keyLight.position.set(3, 5, 4);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0x7cc4ff, 1.6, 12);
+    rimLight.position.set(-3, 2, -2);
+    scene.add(rimLight);
+
+    // Socle doré
+    const plinth = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.15, 1.28, 0.35, 32),
+      new THREE.MeshStandardMaterial({ color: 0x3b2c1d, metalness: 0.4, roughness: 0.45 })
+    );
+    plinth.position.y = -1.05;
+    scene.add(plinth);
+
+    // Flacon
+    const bottleGroup = new THREE.Group();
+    const liquidMat = new THREE.MeshPhysicalMaterial({
+      color: CATALOG.brise.color,
+      roughness: 0.15,
+      metalness: 0.1,
+      transmission: 0.35,
+      thickness: 0.8
+    });
+    const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.65, 0.65), liquidMat);
+    bodyMesh.position.y = 0.05;
+    bottleGroup.add(bodyMesh);
+
+    const collarMat = new THREE.MeshStandardMaterial({ color: 0xe8cfa0, metalness: 0.85, roughness: 0.25 });
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.22, 24), collarMat);
+    collar.position.y = 0.98;
+    bottleGroup.add(collar);
+
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.46, 0.42), new THREE.MeshStandardMaterial({ color: 0x161922, roughness: 0.35 }));
+    cap.position.y = 1.28;
+    bottleGroup.add(cap);
+
+    scene.add(bottleGroup);
+
+    // Rotation tactile
+    let dragging = false, prevX = 0, targetRotY = 0;
+    wrap.addEventListener("pointerdown", (e) => { dragging = true; prevX = e.clientX; });
+    window.addEventListener("pointerup", () => { dragging = false; });
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      targetRotY += (e.clientX - prevX) * 0.012;
+      prevX = e.clientX;
+    });
+
+    function selectProduct(id) {
+      currentId = id;
+      const p = CATALOG[id];
+      document.getElementById("product-name").textContent = p.name;
+      document.getElementById("product-notes").textContent = `${p.notes} — ${p.price} €`;
+      liquidMat.color.setHex(p.color);
+      document.querySelectorAll(".swatch").forEach((b) => b.classList.toggle("active", b.dataset.id === id));
+    }
+
+    document.querySelectorAll(".swatch").forEach((btn) => {
+      btn.addEventListener("click", () => selectProduct(btn.dataset.id));
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = wrap.clientWidth / wrap.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!dragging) targetRotY += 0.004;
+      bottleGroup.rotation.y += (targetRotY - bottleGroup.rotation.y) * 0.08;
+      renderer.render(scene, camera);
+    }
+    animate();
+    renderCart();
+  </script>
+</body>
+</html>
