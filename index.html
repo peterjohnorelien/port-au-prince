@@ -437,10 +437,11 @@
   const checkoutFeedback = document.getElementById('checkout-feedback');
 
   function getCartSnapshot() {
-    const entries = Array.isArray(window.cart)
-      ? window.cart
-      : (typeof cart !== 'undefined' && Array.isArray(cart) ? cart : []);
+  const entries = Array.isArray(window.cart)
+    ? window.cart
+    : (typeof cart !== 'undefined' && Array.isArray(cart) ? cart : []);
 
+  if (entries.length) {
     const lines = entries.map((item) => {
       const qty = Number(item.qty) || 1;
       const price = Number(item.price) || 0;
@@ -452,6 +453,18 @@
     );
     return { lines, total };
   }
+
+  const domLines = [...document.querySelectorAll('#cart-items .cart-row')].map((row) => {
+    const name = row.querySelector('div > div:first-child')?.textContent?.trim() || 'Article';
+    const qty = row.querySelector('.qty-controls span')?.textContent?.trim() || '1';
+    return `${name} x${qty}`;
+  });
+  const totalText = document.getElementById('cart-total')?.textContent?.replace(/[^\d.,]/g, '').replace(',', '.') || '0';
+  const total = Number(totalText) || 0;
+
+  return { lines: domLines, total };
+}
+
 
   function buildOrderText() {
     const { lines, total } = getCartSnapshot();
@@ -491,6 +504,9 @@
   closeCheckout?.addEventListener('click', () => {
     checkoutModal.style.display = 'none';
   });
+checkoutModal?.addEventListener('click', (e) => {
+  if (e.target === checkoutModal) checkoutModal.style.display = 'none';
+});
 
   copyOrderBtn?.addEventListener('click', async () => {
     const text = buildOrderText();
