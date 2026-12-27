@@ -401,5 +401,115 @@
     animate();
     renderCart();
   </script>
+  <div id="checkout-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:100;align-items:center;justify-content:center;padding:16px;">
+  <div style="width:100%;max-width:420px;background:#161412;color:#f5f3ef;border:1px solid #3a342c;border-radius:16px;padding:20px;font-family:system-ui,sans-serif;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <strong style="font-size:18px;">Finaliser la commande</strong>
+      <button type="button" id="close-checkout" style="background:none;border:1px solid #555;color:#f5f3ef;border-radius:999px;padding:4px 10px;cursor:pointer;">Fermer</button>
+    </div>
+
+    <div id="checkout-summary" style="background:#0f0d0c;border-radius:10px;padding:12px;margin-bottom:14px;font-size:14px;line-height:1.5;"></div>
+
+    <form id="checkout-form" style="display:flex;flex-direction:column;gap:10px;">
+      <input type="text" id="order-name" required placeholder="Nom complet" style="padding:10px;border-radius:8px;border:1px solid #3a342c;background:#0c0b0e;color:#fff;">
+      <input type="email" id="order-email" required placeholder="Votre e-mail" style="padding:10px;border-radius:8px;border:1px solid #3a342c;background:#0c0b0e;color:#fff;">
+      <select id="order-delivery" style="padding:10px;border-radius:8px;border:1px solid #3a342c;background:#0c0b0e;color:#fff;">
+        <option value="Livraison colissimo / courrier">Livraison</option>
+        <option value="Remise en main propre">Remise en main propre</option>
+      </select>
+      <textarea id="order-notes" rows="2" placeholder="Adresse ou remarque (optionnel)" style="padding:10px;border-radius:8px;border:1px solid #3a342c;background:#0c0b0e;color:#fff;"></textarea>
+
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button type="submit" style="flex:1;padding:11px;border:0;border-radius:999px;background:#e6d3a3;color:#14110d;font-weight:700;cursor:pointer;">Envoyer par e-mail</button>
+        <button type="button" id="copy-order" style="padding:11px 14px;border:1px solid #e6d3a3;border-radius:999px;background:transparent;color:#e6d3a3;font-weight:600;cursor:pointer;">Copier</button>
+      </div>
+      <div id="checkout-feedback" style="font-size:13px;color:#9be7c4;min-height:18px;"></div>
+    </form>
+  </div>
+</div>
+<script>
+  const ORDER_EMAIL = 'peterjohnorelien@gmail.com';
+  const checkoutModal = document.getElementById('checkout-modal');
+  const checkoutSummary = document.getElementById('checkout-summary');
+  const checkoutForm = document.getElementById('checkout-form');
+  const closeCheckout = document.getElementById('close-checkout');
+  const copyOrderBtn = document.getElementById('copy-order');
+  const checkoutFeedback = document.getElementById('checkout-feedback');
+
+  function getCartSnapshot() {
+    const entries = Array.isArray(window.cart)
+      ? window.cart
+      : (typeof cart !== 'undefined' && Array.isArray(cart) ? cart : []);
+
+    const lines = entries.map((item) => {
+      const qty = Number(item.qty) || 1;
+      const price = Number(item.price) || 0;
+      return `${item.name} x${qty} (${price * qty} €)`;
+    });
+    const total = entries.reduce(
+      (sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1),
+      0
+    );
+    return { lines, total };
+  }
+
+  function buildOrderText() {
+    const { lines, total } = getCartSnapshot();
+    const name = document.getElementById('order-name').value.trim();
+    const email = document.getElementById('order-email').value.trim();
+    const delivery = document.getElementById('order-delivery').value;
+    const notes = document.getElementById('order-notes').value.trim();
+
+    return [
+      'Commande Port-au-Prince',
+      `Client : ${name || '-'}`,
+      `E-mail : ${email || '-'}`,
+      `Mode : ${delivery}`,
+      `Articles : ${lines.length ? lines.join(', ') : 'Voir panier'}`,
+      `Total : ${total} €`,
+      notes ? `Notes : ${notes}` : ''
+    ].filter(Boolean).join('\n');
+  }
+
+  function openCheckout() {
+    const { lines, total } = getCartSnapshot();
+    const fallbackTotal = document.getElementById('cart-total')?.textContent?.trim();
+    checkoutSummary.innerHTML = lines.length
+      ? `${lines.map((l) => `<div>• ${l}</div>`).join('')}<div style="margin-top:8px;"><strong>Total : ${total} €</strong></div>`
+      : `<div>Panier prêt — Total affiché : <strong>${fallbackTotal || '0'} €</strong>.</div>`;
+    checkoutFeedback.textContent = '';
+    checkoutModal.style.display = 'flex';
+  }
+
+  document.getElementById('checkout-btn')?.addEventListener('click', openCheckout);
+  document.querySelectorAll('button').forEach((btn) => {
+    if (btn.id !== 'checkout-btn' && btn.textContent.trim().toLowerCase() === 'commander') {
+      btn.addEventListener('click', openCheckout);
+    }
+  });
+
+  closeCheckout?.addEventListener('click', () => {
+    checkoutModal.style.display = 'none';
+  });
+
+  copyOrderBtn?.addEventListener('click', async () => {
+    const text = buildOrderText();
+    try {
+      await navigator.clipboard.writeText(text);
+      checkoutFeedback.textContent = 'Récapitulatif copié.';
+    } catch {
+      checkoutFeedback.textContent = 'Copie impossible sur ce navigateur.';
+    }
+  });
+
+  checkoutForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const body = encodeURIComponent(buildOrderText());
+    const subject = encodeURIComponent('Nouvelle commande — Port-au-Prince');
+    window.location.href = `mailto:${ORDER_EMAIL}?subject=${subject}&body=${body}`;
+    checkoutFeedback.textContent = 'Ouverture de votre messagerie...';
+  });
+</script>
+
 </body>
 </html>
