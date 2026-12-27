@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Port-au-Prince — Boutique</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0e0e11; color: #f5f5f7; min-height: 100vh; }
+
+    /* Écran vitrine */
+    #vitrine-screen {
+      position: fixed; inset: 0; z-index: 20;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      background: url("vitrine.jpg") center / cover no-repeat;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #vitrine-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .vitrine-overlay {
+      padding: 32px 24px 48px;
+      background: linear-gradient(to top, rgba(10,10,14,0.92), rgba(10,10,14,0.25), transparent);
+    }
+    .vitrine-overlay h1 { font-size: 2rem; letter-spacing: 0.04em; margin-bottom: 8px; }
+    .vitrine-overlay p { color: #d6d6dc; margin-bottom: 20px; max-width: 460px; }
+    .btn {
+      border: 0; border-radius: 999px; padding: 12px 22px; font-weight: 600;
+      cursor: pointer; background: #f5f5f7; color: #0e0e11;
+    }
+
+    /* Barre supérieure & zone 3D */
+    header {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px; background: rgba(14,14,17,0.85); backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    main { padding: 24px; max-width: 960px; margin: 0 auto; }
+    .viewer-box {
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 16px;
+      padding: 32px; background: #16161c; text-align: center; margin-bottom: 20px;
+    }
+    .viewer-box p { color: #b6b6c2; margin: 10px 0 18px; }
+
+    /* Tiroir panier */
+    #cart-drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: min(360px, 92vw);
+      background: #16161c; border-left: 1px solid rgba(255,255,255,0.12);
+      padding: 20px; z-index: 30; transform: translateX(100%); transition: transform 0.25s ease;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    #cart-drawer.open { transform: translateX(0); }
+    .cart-items { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .cart-row { display: flex; justify-content: space-between; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <section id="vitrine-screen" aria-label="Vitrine Port-au-Prince">
+    <div class="vitrine-overlay">
+      <h1>Port-au-Prince</h1>
+      <p>Découvre la boutique et passe dans l'espace 3D.</p>
+      <button class="btn" id="enter-btn" type="button">Entrer dans la boutique</button>
+    </div>
+  </section>
+
+  <header>
+    <strong>Port-au-Prince</strong>
+    <div style="display:flex; gap:10px;">
+      <button class="btn" id="back-vitrine-btn" type="button" style="padding:8px 14px; font-size:0.85rem;">Vitrine</button>
+      <button class="btn" id="open-cart-btn" type="button" style="padding:8px 14px; font-size:0.85rem;">Panier (<span id="cart-count">0</span>)</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="viewer-box">
+      <h2>Espace Produit 3D</h2>
+      <p>Connecte ici ton rendu 3D existant ou ajoute une pièce test au panier.</p>
+      <button class="btn" id="add-sample-btn" type="button">Ajouter Édition Port-au-Prince — 45 €</button>
+    </div>
+  </main>
+
+  <aside id="cart-drawer" aria-label="Panier">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3>Panier</h3>
+      <button class="btn" id="close-cart-btn" type="button" style="padding:6px 12px; font-size:0.8rem;">Fermer</button>
+    </div>
+    <div class="cart-items" id="cart-items"></div>
+    <strong>Total : <span id="cart-total">0</span> €</strong>
+  </aside>
+
+  <script>
+    const vitrine = document.getElementById("vitrine-screen");
+    const drawer = document.getElementById("cart-drawer");
+    const itemsEl = document.getElementById("cart-items");
+    const countEl = document.getElementById("cart-count");
+    const totalEl = document.getElementById("cart-total");
+    const cart = [];
+
+    document.getElementById("enter-btn").addEventListener("click", () => vitrine.classList.add("hidden"));
+    document.getElementById("back-vitrine-btn").addEventListener("click", () => vitrine.classList.remove("hidden"));
+    document.getElementById("open-cart-btn").addEventListener("click", () => drawer.classList.add("open"));
+    document.getElementById("close-cart-btn").addEventListener("click", () => drawer.classList.remove("open"));
+
+    function renderCart() {
+      itemsEl.innerHTML = cart.length
+        ? cart.map((i) => `<div class="cart-row"><span>${i.name}</span><strong>${i.price} €</strong></div>`).join("")
+        : "<p style='color:#9a9aa6;'>Votre panier est vide.</p>";
+      countEl.textContent = String(cart.length);
+      totalEl.textContent = String(cart.reduce((sum, i) => sum + i.price, 0));
+    }
+
+    document.getElementById("add-sample-btn").addEventListener("click", () => {
+      cart.push({ name: "Édition Port-au-Prince", price: 45 });
+      renderCart();
+      drawer.classList.add("open");
+    });
+
+    renderCart();
+  </script>
+</body>
+</html>
