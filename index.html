@@ -600,12 +600,17 @@ checkoutModal?.addEventListener('click', (e) => {
       return;
     }
 
-    const text = `${buildOrderText()}\nMode : ${delivery}${notes ? `\nAdresse / remarque : ${notes}` : ''}`;
+        const text = `${buildOrderText()}\n---\nConfirmation demandée par ${name} (${email})`;
     const mailtoUrl = `mailto:${ORDER_EMAIL}?subject=${encodeURIComponent(`Commande Port-au-Prince — ${name}`)}&body=${encodeURIComponent(text)}`;
 
-    if (checkoutFeedback) checkoutFeedback.textContent = 'Ouverture de votre application e-mail…';
-    window.location.href = mailtoUrl;
-  });
+    if (checkoutFeedback) {
+      checkoutFeedback.textContent = 'Commande prête — confirmation envoyée par retour d’e-mail…';
+    }
+    setTimeout(() => {
+      window.location.href = mailtoUrl;
+    }, 1200);
+
+    
 
 
 </script>
