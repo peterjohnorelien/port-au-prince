@@ -577,38 +577,36 @@ checkoutModal?.addEventListener('click', (e) => {
     }
   });
 
-        checkoutForm?.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const name = (document.getElementById('customer-name')?.value || document.getElementById('order-name')?.value || '').trim();
-  const email = (document.getElementById('customer-email')?.value || document.getElementById('order-email')?.value || '').trim();
-  const delivery = document.getElementById('delivery-mode')?.value || document.getElementById('order-delivery')?.value || 'Livraison';
-  const notes = (document.getElementById('order-notes')?.value || '').trim();
-  const { lines, total } = getCartSnapshot();
-  if (!lines.length || total <= 0) {
-    if (checkoutFeedback) checkoutFeedback.textContent = 'Ajoutez au moins un article.';
-    return;
-  }
-  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    if (checkoutFeedback) checkoutFeedback.textContent = 'Renseignez un nom et une adresse e-mail valide.';
-    return;
-  }
-  const text = `${buildOrderText()}\nMode : ${delivery}${notes ? `\nAdresse / remarque : ${notes}` : ''}`;
-  const mailtoUrl = `mailto:${ORDER_EMAIL}?subject=${encodeURIComponent(`Commande Port-au-Prince — ${name}`)}&body=${encodeURIComponent(text)}`;
-  if (checkoutFeedback) checkoutFeedback.textContent = 'Ouverture de votre application e-mail…';
-  window.location.href = mailtoUrl;
-});
+  checkoutForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = (document.getElementById('customer-name')?.value || document.getElementById('order-name')?.value || '').trim();
+    const email = (document.getElementById('customer-email')?.value || document.getElementById('order-email')?.value || '').trim();
+    const delivery = document.getElementById('delivery-mode')?.value || document.getElementById('order-delivery')?.value || 'Livraison';
+    const notes = (document.getElementById('order-notes')?.value || '').trim();
+    const { lines, total } = getCartSnapshot();
 
+    if (!lines.length || total <= 0) {
+      if (checkoutFeedback) checkoutFeedback.textContent = 'Ajoutez au moins un article.';
+      return;
+    }
 
-        if (/colissimo|courrier|livraison/i.test(delivery) && !notes) {
-          checkoutFeedback.textContent = 'Ajoutez l’adresse de livraison dans Notes.';
-          return;
-        }
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (checkoutFeedback) checkoutFeedback.textContent = 'Renseignez un nom et une adresse e-mail valide.';
+      return;
+    }
 
-        const body = encodeURIComponent(buildOrderText());
-        const subject = encodeURIComponent('Nouvelle commande — Port-au-Prince');
-        window.location.href = `mailto:${ORDER_EMAIL}?subject=${subject}&body=${body}`;
-        checkoutFeedback.textContent = 'Ouverture de votre messagerie…';
-      });
+    if (/colissimo|courrier|livraison/i.test(delivery) && !notes) {
+      if (checkoutFeedback) checkoutFeedback.textContent = 'Ajoutez l’adresse de livraison dans Notes.';
+      return;
+    }
+
+    const text = `${buildOrderText()}\nMode : ${delivery}${notes ? `\nAdresse / remarque : ${notes}` : ''}`;
+    const mailtoUrl = `mailto:${ORDER_EMAIL}?subject=${encodeURIComponent(`Commande Port-au-Prince — ${name}`)}&body=${encodeURIComponent(text)}`;
+
+    if (checkoutFeedback) checkoutFeedback.textContent = 'Ouverture de votre application e-mail…';
+    window.location.href = mailtoUrl;
+  });
+
 
 </script>
 
